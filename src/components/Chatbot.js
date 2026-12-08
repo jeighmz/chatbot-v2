@@ -22,39 +22,24 @@ const Chatbot = ({ selectedModels, persona, onSendMessage }) => {
   // Function to map model names to base company names for images
   const getCompanyImage = (modelName) => {
     const companyMap = {
-      // Groq Systems
-      "groq/compound": "groq",
-      "groq/compound-mini": "groq",
-
-      // Meta Llama
-      "llama-3.1-8b-instant": "llama",
-      "llama-3.3-70b-versatile": "llama",
-      "meta-llama/llama-4-maverick-17b-128e-instruct": "llama",
-      "meta-llama/llama-4-scout-17b-16e-instruct": "llama",
-
-      // OpenAI OSS (Groq Hosted)
       "openai/gpt-oss-120b": "openai",
       "openai/gpt-oss-20b": "openai",
-
-      // Moonshot AI (no dedicated logo — falls back to system)
-      "moonshotai/kimi-k2-instruct": "system",
-
-      // Alibaba Cloud
-      "qwen/qwen3-32b": "qwen",
-
-      // Default fallback
-      "system": "system",
-      "user": "system"
+      "llama-3.3-70b-versatile": "llama",
+      "llama-3.1-8b-instant": "llama",
+      "meta-models/muse-spark-open": "llama",
+      "qwen/qwen3.8-27b": "qwen",
+      // No dedicated logo — falls back to system
+      "minimaxai/minimax-m2.7": "system",
     };
     
     return companyMap[modelName] || "system";
   };
 
-  const addMessage = useCallback((message, sender, isMemory = false) => {
+  const addMessage = useCallback((message, sender, isMemory = false, isError = false) => {
     setMessages((prevMessages) => [
       ...prevMessages,
       // Memory blocks start expanded so the Mem0 retrieval + scores are visible.
-      { sender, message, isMemory, collapsed: false },
+      { sender, message, isMemory, isError, collapsed: false },
     ]);
   }, []);
 
@@ -96,6 +81,10 @@ const Chatbot = ({ selectedModels, persona, onSendMessage }) => {
       let totalCompletionTokens = 0;
       let totalChunksSent = 0;
       
+      if (!Array.isArray(response.data)) {
+        throw new Error("Unexpected response from the server.");
+      }
+
       response.data.forEach((botResponse) => {
         if (botResponse.retrieved_memory && botResponse.retrieved_memory.length > 0 && !omitMemory) {
           const memoryMarkdown = botResponse.retrieved_memory
@@ -110,7 +99,11 @@ const Chatbot = ({ selectedModels, persona, onSendMessage }) => {
             .join("\n");
           addMessage(memoryMarkdown, "memory", true);
         }
-        addMessage(botResponse.response, botResponse.model);
+        if (botResponse.error) {
+          addMessage(`⚠️ ${botResponse.error}`, botResponse.model, false, true);
+        } else {
+          addMessage(botResponse.response, botResponse.model);
+        }
         
         // Sum up token usage and chunks from all models
         if (botResponse.usage) {
@@ -127,10 +120,19 @@ const Chatbot = ({ selectedModels, persona, onSendMessage }) => {
       updateQueryStats(queryTime, totalTokens, totalPromptTokens, totalCompletionTokens, totalChunksSent);
     } catch (error) {
       console.error("Error:", error);
-      addMessage("Error fetching response", "system");
+      let detail;
+      if (error.response) {
+        // Server answered with an error status; prefer its message.
+        detail = error.response.data?.error || `Server error (HTTP ${error.response.status}).`;
+      } else if (error.request) {
+        detail = "Couldn't reach the server. Check your connection and try again.";
+      } else {
+        detail = error.message || "Something went wrong.";
+      }
+      addMessage(`⚠️ ${detail}`, "system", false, true);
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }, [selectedModels, persona, addMessage, updateQueryStats]);
 
   // Listen for send message events from parent
@@ -181,7 +183,7 @@ const Chatbot = ({ selectedModels, persona, onSendMessage }) => {
                     <span className="sender-name">{msg.sender}</span>
                   </div>
                 )}
-                <div className={`message ${msg.sender}`}>
+                <div className={`message ${msg.sender}${msg.isError ? " error-message" : ""}`}>
                   <ReactMarkdown>{msg.message}</ReactMarkdown>
                 </div>
               </>

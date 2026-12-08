@@ -1,95 +1,62 @@
 {
     "object": "list",
+    "_source": "https://console.groq.com/docs/models (checked 2026-12-07)",
     "data": [
-        {
-            "id": "groq/compound",
-            "object": "model",
-            "created": 1735689600,
-            "owned_by": "Groq",
-            "active": true,
-            "context_window": 131072,
-            "public_apps": null
-        },
-        {
-            "id": "groq/compound-mini",
-            "object": "model",
-            "created": 1735689600,
-            "owned_by": "Groq",
-            "active": true,
-            "context_window": 131072,
-            "public_apps": null
-        },
-        {
-            "id": "llama-3.1-8b-instant",
-            "object": "model",
-            "created": 1693721698,
-            "owned_by": "Meta",
-            "active": true,
-            "context_window": 131072,
-            "public_apps": null
-        },
-        {
-            "id": "llama-3.3-70b-versatile",
-            "object": "model",
-            "created": 1733447754,
-            "owned_by": "Meta",
-            "active": true,
-            "context_window": 131072,
-            "public_apps": null
-        },
-        {
-            "id": "meta-llama/llama-4-maverick-17b-128e-instruct",
-            "object": "model",
-            "created": 1743379200,
-            "owned_by": "Meta",
-            "active": true,
-            "context_window": 131072,
-            "public_apps": null
-        },
-        {
-            "id": "meta-llama/llama-4-scout-17b-16e-instruct",
-            "object": "model",
-            "created": 1743379200,
-            "owned_by": "Meta",
-            "active": true,
-            "context_window": 131072,
-            "public_apps": null
-        },
         {
             "id": "openai/gpt-oss-120b",
             "object": "model",
-            "created": 1754006400,
             "owned_by": "OpenAI",
             "active": true,
-            "context_window": 131072,
-            "public_apps": null
+            "preview": false,
+            "context_window": 131072
         },
         {
             "id": "openai/gpt-oss-20b",
             "object": "model",
-            "created": 1754006400,
             "owned_by": "OpenAI",
             "active": true,
-            "context_window": 131072,
-            "public_apps": null
+            "preview": false,
+            "context_window": 131072
         },
         {
-            "id": "moonshotai/kimi-k2-instruct",
+            "id": "llama-3.3-70b-versatile",
             "object": "model",
-            "created": 1752019200,
-            "owned_by": "Moonshot AI",
+            "owned_by": "Meta",
             "active": true,
-            "context_window": 131072,
-            "public_apps": null
+            "preview": false,
+            "context_window": 131072
         },
         {
-            "id": "qwen/qwen3-32b",
+            "id": "llama-3.1-8b-instant",
             "object": "model",
-            "created": 1748736000,
+            "owned_by": "Meta",
+            "active": true,
+            "preview": false,
+            "context_window": 131072
+        },
+        {
+            "id": "meta-models/muse-spark-open",
+            "object": "model",
+            "owned_by": "Meta",
+            "active": true,
+            "preview": true,
+            "context_window": 131072
+        },
+        {
+            "id": "minimaxai/minimax-m2.7",
+            "object": "model",
+            "owned_by": "MiniMax",
+            "active": true,
+            "preview": true,
+            "context_window": 196608
+        },
+        {
+            "id": "qwen/qwen3.8-27b",
+            "object": "model",
             "owned_by": "Alibaba Cloud",
             "active": true,
-            "context_window": 131072,
-            "public_apps": null
+            "preview": true,
+            "context_window": 131072
         }
     ]
 }

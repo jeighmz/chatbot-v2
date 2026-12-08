@@ -28,7 +28,10 @@ async function mem0Search(apiKey, query, userId) {
       top_k: 10,
     }),
   });
-  if (!res.ok) return [];
+  if (!res.ok) {
+    console.error("Mem0 search failed:", res.status);
+    return [];
+  }
   const data = await res.json();
   return Array.isArray(data) ? data : data.results || [];
 }
@@ -61,6 +64,60 @@ async function fetchYoutubeTranscript(videoId) {
 const YOUTUBE_REGEX =
   /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/;
 
+// Turn a Groq SDK / network error into a short, user-facing explanation.
+function describeModelError(err, model) {
+  const status = err?.status;
+  const apiMsg = err?.error?.error?.message || err?.error?.message || err?.message || "";
+  const code = err?.error?.error?.code || err?.code || "";
+  if (code === "model_decommissioned" || /decommission/i.test(apiMsg))
+    return `${model} has been retired by Groq. Please pick a different model.`;
+  if (status === 404 || code === "model_not_found")
+    return `${model} is not available on Groq right now. Please pick a different model.`;
+  if (status === 401 || status === 403)
+    return "Groq rejected the API key. Check GROQ_API_KEY on the server.";
+  if (status === 413 || code === "context_length_exceeded" || /context length|too large/i.test(apiMsg))
+    return `The request is too long for ${model}. Try a shorter message.`;
+  if (status === 429)
+    return `${model} is rate-limited right now. Wait a moment and try again.`;
+  if (status >= 500)
+    return `Groq had a server error for ${model} (HTTP ${status}). Try again shortly.`;
+  if (err?.name === "APIConnectionTimeoutError" || /timed? ?out/i.test(apiMsg))
+    return `${model} took too long to respond. Try again.`;
+  if (err?.name === "APIConnectionError")
+    return "Couldn't reach Groq. Check the network and try again.";
+  return `${model} failed: ${apiMsg || "unknown error"}`;
+}
+
+function formatUsage(usage) {
+  return usage
+    ? {
+        prompt_tokens: usage.prompt_tokens || 0,
+        completion_tokens: usage.completion_tokens || 0,
+        total_tokens: usage.total_tokens || 0,
+      }
+    : null;
+}
+
+// Runs one model and never throws: failures come back as { error } so one
+// bad model doesn't take down the responses from the others.
+async function runModel(groqClient, model, messages) {
+  try {
+    const completion = await groqClient.chat.completions.create({ messages, model });
+    const text = completion?.choices?.[0]?.message?.content;
+    if (!text || !text.trim()) {
+      return {
+        model,
+        error: `${model} returned an empty response. Try again or pick another model.`,
+        usage: formatUsage(completion?.usage),
+      };
+    }
+    return { model, response: text, usage: formatUsage(completion.usage) };
+  } catch (err) {
+    console.error(`Groq error for ${model}:`, err?.status, err?.message);
+    return { model, error: describeModelError(err, model), usage: null };
+  }
+}
+
 async function handleChat(body, groqClient, mem0ApiKey) {
   const message = body.message || "";
   const selectedModels = body.models || [];
@@ -83,30 +140,25 @@ async function handleChat(body, groqClient, mem0ApiKey) {
     const summaryMessages = [];
     if (systemPrompt) summaryMessages.push({ role: "system", content: systemPrompt });
     summaryMessages.push({ role: "user", content: summarizationPrompt });
-    const responses = [];
-    for (const model of selectedModels) {
-      const completion = await groqClient.chat.completions.create({
-        messages: summaryMessages,
-        model,
-      });
-      const responseText = completion.choices[0].message.content;
-      const usage = completion.usage;
-      responses.push({
-        model,
-        response: responseText,
-        retrieved_memory: [],
-        usage: usage ? {
-          prompt_tokens: usage.prompt_tokens || 0,
-          completion_tokens: usage.completion_tokens || 0,
-          total_tokens: usage.total_tokens || 0,
-        } : null,
-        chunks_sent: 0,
-      });
-    }
+    const results = await Promise.all(
+      selectedModels.map((model) => runModel(groqClient, model, summaryMessages))
+    );
+    const responses = results.map((r) => ({
+      ...r,
+      retrieved_memory: [],
+      chunks_sent: 0,
+    }));
     return jsonResponse(responses);
   }
 
-  const pastMemories = omitMemory ? [] : await mem0Search(mem0ApiKey, message, user_id);
+  let pastMemories = [];
+  if (!omitMemory) {
+    try {
+      pastMemories = await mem0Search(mem0ApiKey, message, user_id);
+    } catch (e) {
+      console.error("Mem0 search error:", e);
+    }
+  }
   const history = [];
   if (systemPrompt) history.push({ role: "system", content: systemPrompt });
   const retrievedMemory = [];
@@ -130,34 +182,32 @@ async function handleChat(body, groqClient, mem0ApiKey) {
   }
   history.push({ role: "user", content: message });
 
-  const responses = [];
-  for (const model of selectedModels) {
-    const completion = await groqClient.chat.completions.create({
-      messages: history,
-      model,
-    });
-    const responseText = completion.choices[0].message.content;
-    const usage = completion.usage;
-    responses.push({
-      model,
-      response: responseText,
-      retrieved_memory: retrievedMemory,
-      usage: usage ? {
-        prompt_tokens: usage.prompt_tokens || 0,
-        completion_tokens: usage.completion_tokens || 0,
-        total_tokens: usage.total_tokens || 0,
-      } : null,
-      chunks_sent: retrievedMemory.length,
-    });
-    if (!omitMemory) {
-      await mem0Add(
-        mem0ApiKey,
-        [
-          { role: "user", content: message },
-          { role: "assistant", content: responseText },
-        ],
-        user_id
-      );
+  const results = await Promise.all(
+    selectedModels.map((model) => runModel(groqClient, model, history))
+  );
+  const responses = results.map((r) => ({
+    ...r,
+    retrieved_memory: retrievedMemory,
+    chunks_sent: retrievedMemory.length,
+  }));
+
+  if (!omitMemory) {
+    // Only remember successful replies; a memory-store failure shouldn't
+    // fail the chat request.
+    for (const r of responses) {
+      if (r.error) continue;
+      try {
+        await mem0Add(
+          mem0ApiKey,
+          [
+            { role: "user", content: message },
+            { role: "assistant", content: r.response },
+          ],
+          user_id
+        );
+      } catch (e) {
+        console.error("Mem0 add error:", e);
+      }
     }
   }
   return jsonResponse(responses);
