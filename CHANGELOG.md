@@ -1,3 +1,10 @@
+## [1.3.1](https://github.com/jeighmz/chatbot-v2/compare/v1.3.0...v1.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* refresh Groq model list and surface real model errors ([ea7596f](https://github.com/jeighmz/chatbot-v2/commit/ea7596fd5fafbbd8e14765ef03951d0019fd1ca5))
+
 # [1.3.0](https://github.com/james-worx/chatbot-v2/compare/v1.2.0...v1.3.0) (2026-06-30)
 
 
