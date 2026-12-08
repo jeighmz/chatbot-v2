@@ -299,6 +299,14 @@ p {
   color: #666;
 }
 
+/* Error message (failed model response or request) */
+.message.error-message {
+  background-color: #fdecea;
+  border: 1px solid #f5c2c0;
+  color: #8a1f17;
+  text-align: left;
+}
+
 /* Recalled-memory message (left-aligned, beaver/system avatar) */
 .message.memory-message {
   background-color: #fafafa;

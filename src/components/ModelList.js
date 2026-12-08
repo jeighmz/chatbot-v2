@@ -8,29 +8,20 @@ const ModelList = ({ selectedModels: controlledSelection, onSelectionChange }) =
 
   const getShortenedModelName = (modelId) => {
     const nameMap = {
-      // Groq Systems
-      "groq/compound": "Groq Compound",
-      "groq/compound-mini": "Groq Compound Mini",
-
-      // Core Chat Models
-      "llama-3.1-8b-instant": "Llama 3.1-8B Instant",
-      "llama-3.3-70b-versatile": "Llama 3.3-70B Versatile",
-      "meta-llama/llama-4-maverick-17b-128e-instruct": "Llama 4 Maverick 17B",
-      "meta-llama/llama-4-scout-17b-16e-instruct": "Llama 4 Scout 17B",
-
       // OpenAI OSS (Groq Hosted)
       "openai/gpt-oss-120b": "GPT OSS 120B",
       "openai/gpt-oss-20b": "GPT OSS 20B",
 
-      // Moonshot AI
-      "moonshotai/kimi-k2-instruct": "Kimi K2 Instruct",
+      // Meta
+      "llama-3.3-70b-versatile": "Llama 3.3-70B Versatile",
+      "llama-3.1-8b-instant": "Llama 3.1-8B Instant",
+      "meta-models/muse-spark-open": "Muse Spark Open",
+
+      // MiniMax
+      "minimaxai/minimax-m2.7": "MiniMax M2.7",
 
       // Alibaba Cloud
-      "qwen/qwen3-32b": "Qwen 3-32B",
-
-      // Default fallback
-      "system": "System",
-      "user": "User"
+      "qwen/qwen3.8-27b": "Qwen 3.8-27B",
     };
   
     return nameMap[modelId] || null; // returning null hides non-chat models
@@ -81,6 +72,7 @@ const ModelList = ({ selectedModels: controlledSelection, onSelectionChange }) =
       />
       <span className="model-name">{getShortenedModelName(model.id)}</span>
       <span className="model-owner">({model.owned_by})</span>
+      {model.preview && <span className="model-owner"> · preview</span>}
     </label>
   ))}
       </div>
