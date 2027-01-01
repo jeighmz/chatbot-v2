@@ -64,6 +64,9 @@ is the way to undo memories accumulated by public visitors. Re-running without
 
 ## Available Scripts
 
+Use Node.js 24.10 or newer in the 24.x series to match CI and the release
+workflow. Run `npm ci` to install the locked dependencies.
+
 ### `npm start`
 
 Runs the app in development mode at [http://localhost:3000](http://localhost:3000).
