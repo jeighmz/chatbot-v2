@@ -11,7 +11,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it.each(['', 'https://api.example.test'])('loads the model catalog and sends chat with API base "%s"', async (base) => {
+it.each([
+  { base: undefined, endpoint: '/api/chat' },
+  { base: 'https://api.example.test', endpoint: 'https://api.example.test/api/chat' },
+])('loads the model catalog and sends chat to $endpoint', async ({ base, endpoint }) => {
   vi.stubEnv('REACT_APP_API_URL', base);
   const post = vi.spyOn(axios, 'post').mockResolvedValue({
     data: [{ model: 'openai/gpt-oss-120b', response: '**Hello**' }],
@@ -30,7 +33,7 @@ it.each(['', 'https://api.example.test'])('loads the model catalog and sends cha
 
   expect(await screen.findByText('Hello', { selector: 'strong' })).toBeTruthy();
   expect(post).toHaveBeenCalledExactlyOnceWith(
-    `${base}/api/chat`,
+    endpoint,
     expect.objectContaining({ message: 'Hi', models: ['openai/gpt-oss-120b'] }),
   );
 });
