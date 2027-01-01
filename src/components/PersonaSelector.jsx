@@ -1,4 +1,3 @@
-import React from "react";
 import "../App.css";
 
 const PersonaSelector = ({ personas, selectedPersonaId, onSelect }) => {

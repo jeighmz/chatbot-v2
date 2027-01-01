@@ -26,7 +26,7 @@ built-in YouTube transcript summarization.
 
 The app and API deploy together on Netlify:
 
-- **Frontend** — Create React App (React 19) served as static files from `build/`.
+- **Frontend** — React 19 with Vite served as static files from `build/`.
 - **Backend** — a single Netlify serverless function (`netlify/functions/api.mjs`)
   using the `groq-sdk`. It exposes:
   - `POST /api/chat` — runs the prompt against the selected models, handles Mem0
@@ -74,7 +74,11 @@ The page reloads on changes.
 
 ### `npm test`
 
-Launches the test runner in interactive watch mode.
+Runs Vitest in watch mode locally. Use `npm test -- --run` for a single pass.
+
+### `npm run lint`
+
+Checks the frontend with ESLint. Warnings fail the check.
 
 ### `npm run build`
 
@@ -82,7 +86,7 @@ Builds the app for production into the `build` folder.
 
 ## Local Development
 
-The React dev server alone won't serve the `/api/*` endpoints. Two options:
+The Vite dev server alone won't serve the `/api/*` endpoints. Two options:
 
 1. **Netlify Dev (recommended)** — run `netlify dev` to serve the React app and
    the serverless function together, so relative `/api/*` URLs work as in
