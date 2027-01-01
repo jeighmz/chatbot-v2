@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import "./App.css";
 import ChatContainer from "./components/ChatContainer";
 import ModelList from "./components/ModelList";

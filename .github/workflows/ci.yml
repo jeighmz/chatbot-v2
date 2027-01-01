@@ -22,9 +22,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # CI=true makes react-scripts treat ESLint warnings as errors and
-      # produce the production build, so this step is the lint + compile gate.
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test -- --run
+
       - name: Build
         run: npm run build
-        env:
-          CI: true
